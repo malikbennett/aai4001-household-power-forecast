@@ -1,15 +1,18 @@
 import pandas as pd
 import requests
 import streamlit as st
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
+
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000/predict-csv")
 # Page configuration
 st.set_page_config(
     page_title="Smart Meter Load Forecaster",
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
-API_URL = "http://127.0.0.1:8000/predict-csv"
 
 st.title("Household Electricity 1-Hour Load Forecaster")
 st.markdown(
@@ -19,13 +22,13 @@ st.markdown(
 with st.sidebar:
     st.header("System Status")
     try:
-        health = requests.get("http://127.0.0.1:8000/", timeout=2)
+        health = requests.get(f"{API_URL}/", timeout=2)
         if health.status_code == 200:
             st.success("FastAPI Backend: Online")
         else:
             st.warning("FastAPI Backend: Unexpected Status")
     except requests.exceptions.ConnectionError:
-        st.error("FastAPI Backend: Offline (Start Uvicorn first)")
+        st.error("FastAPI Backend: Offline")
 
     st.divider()
     st.caption("Model: Ridge Regression Pipeline (36 Engineered Features)")
@@ -61,7 +64,7 @@ if uploaded_file is not None:
                     "file": (uploaded_file.name, uploaded_file.getvalue(), "text/csv")
                 }
                 try:
-                    response = requests.post(API_URL, files=files, timeout=10)
+                    response = requests.post(f"{API_URL}/predict-csv", files=files, timeout=10)
 
                     if response.status_code == 200:
                         result = response.json()
@@ -82,7 +85,7 @@ if uploaded_file is not None:
                         st.error(f"API Error ({response.status_code}): {response.json().get('detail', response.text)}")
 
                 except requests.exceptions.ConnectionError:
-                    st.error("Could not connect to FastAPI. Make sure Uvicorn is running on port 8000.")
+                    st.error("Could not connect to API")
 
     with st.expander("View Raw 24-Hour CSV Data"):
         st.dataframe(df, use_container_width=True)
