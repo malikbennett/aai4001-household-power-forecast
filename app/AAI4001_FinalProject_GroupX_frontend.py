@@ -22,13 +22,16 @@ st.markdown(
 with st.sidebar:
     st.header("System Status")
     try:
-        health = requests.get(f"{API_URL}/", timeout=2)
-        if health.status_code == 200:
-            st.success("FastAPI Backend: Online")
-        else:
-            st.warning("FastAPI Backend: Unexpected Status")
-    except requests.exceptions.ConnectionError:
-        st.error("FastAPI Backend: Offline")
+        with st.spinner("Connecting to FastAPI backend (Render may take ~30s to wake up)..."):
+            health = requests.get(f"{API_URL}/", timeout=60)
+        backend_online = health.status_code == 200
+    except requests.RequestException:
+        backend_online = False
+
+    if backend_online:
+        st.sidebar.success("FastAPI Backend: Online")
+    else:
+        st.sidebar.warning("FastAPI Backend: Waking up or offline — refresh in 30s.")
 
     st.divider()
     st.caption("Model: Ridge Regression Pipeline (36 Engineered Features)")
